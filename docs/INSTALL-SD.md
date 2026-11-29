@@ -21,3 +21,8 @@ SD controller support, boot selection, RAM rescue and
 fresh-device installation must be validated first.
 
 Never use TV98 H313/H616 bootloader images on A312.
+
+Linux SD detection and read-only access were validated
+with the optional [SD1 DTB](SD1.md).
+
+Native SD boot and installer validation remain pending.

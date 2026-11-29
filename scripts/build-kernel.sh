@@ -45,7 +45,18 @@ cp "$S/a312-build/a312_tsensor_probe.c" \
 
 "${M[@]}" M="$B/hwmon" modules
 
-DTB="$R/kernel/boards/a312/prod1.dtb"
+case "${A312_DTB:-prod1}" in
+    prod1|sd1)
+        DTB="$R/kernel/boards/a312/${A312_DTB:-prod1}.dtb"
+        ;;
+    *)
+        echo INVALID_A312_DTB
+        exit 2
+        ;;
+esac
+
+test -s "$DTB"
+DTB_NAME=$(basename "$DTB")
 
 cat "$B/arch/arm/boot/zImage" "$DTB" \
     > "$B/zImage-dtb"
@@ -83,7 +94,7 @@ cp "$B/kernel-candidate.bin" \
         hi3798mv100-cpufreq.ko \
         a312_tsensor_probe.ko > SHA256SUMS
 
-    sha256sum kernel-candidate.bin prod1.dtb \
+    sha256sum kernel-candidate.bin "$DTB_NAME" \
         > IMAGE-SHA256SUMS
 )
 
