@@ -1,28 +1,60 @@
-# SD-card installation
+# FPT A312 SD-card installation
 
-Status: experimental / not yet validated.
+Status: assisted rescue boot validated on physical hardware.
 
-The intended installation flow is:
+The SD installer uses a Debian rescue environment with
+an offline payload containing the bootloader, baseline
+kernel, production candidate and clean Debian rootfs.
 
-1. Download the A312 SD installer image.
-2. Write it to a removable SD card on a computer.
-3. Boot the A312 into a rescue environment.
-4. Validate the exact board and internal eMMC geometry.
-5. Explicitly confirm installation to internal storage.
-6. Shut down and remove the SD card.
-7. Boot Debian independently from eMMC.
+## Supported hardware
 
-RC1 does not yet contain a bootable SD installer image.
+- FPT Play Box A312 / A311-M4.
+- HiSilicon Hi3798MV100.
+- 1 GiB RAM.
+- Toshiba 004G90 nominal 4 GB eMMC.
 
-Do not flash the existing eMMC payload directly to SD
-and assume that the BootROM will boot it.
+The original FPT bootloader, Linux kernel and the eMMC
+EXT_CSD register all report 3,776 MiB of user capacity.
 
-SD controller support, boot selection, RAM rescue and
-fresh-device installation must be validated first.
+EXT_CSD SEC_COUNT: 0x00760000 (7,733,248 sectors).
 
-Never use TV98 H313/H616 bootloader images on A312.
+Other storage geometries have not been validated.
 
-Linux SD detection and read-only access were validated
-with the optional [SD1 DTB](SD1.md).
+## SD support
 
-Native SD boot and installer validation remain pending.
+See [SD1 hardware support](SD1.md).
+
+Linux SD detection, SD reads, assisted rescue boot and
+offline installer verification passed on physical hardware.
+
+The rescue root filesystem is /dev/mmcblk1p1.
+The installed Debian root filesystem is /dev/mmcblk0p15.
+
+The rescue kernel was started using the existing eMMC
+candidate mechanism. This does not establish direct
+BootROM boot from an SD card.
+
+## Installer source
+
+See [installer source](../installer/sd/README.md).
+
+The installer checks the board, storage geometry, mount
+state, swap state and payload integrity before installation.
+
+Installation mode requires explicit user confirmation and
+a local root password.
+
+Installation is destructive to the target system.
+Do not execute installation mode from installed Debian.
+
+## Release status
+
+The SD installer image remains a release candidate.
+
+A fresh-device bootstrap and the complete destructive
+SD-to-eMMC installation path have not been validated.
+
+The existing RC1 release remains available until the
+replacement installation workflow is ready.
+
+Never use TV98 bootloader or kernel images on the A312.

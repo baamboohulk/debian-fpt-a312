@@ -1,0 +1,73 @@
+#!/bin/bash
+
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C
+umask 077
+
+exec </dev/console >/dev/console 2>&1
+
+mountpoint -q /proc || mount -t proc proc /proc
+mountpoint -q /sys || mount -t sysfs sysfs /sys
+mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
+mountpoint -q /run || mount -t tmpfs tmpfs /run
+
+echo
+echo '========================================'
+echo ' FPT A312 Debian SD Installer'
+echo '========================================'
+
+uname -r
+
+if ! /usr/local/sbin/a312-install verify; then
+
+    echo RESCUE_PREFLIGHT=FAIL
+
+    while :; do sleep 60; done
+
+fi
+
+echo RESCUE_PREFLIGHT=PASS
+echo SD_RESCUE_BOOT=PASS
+
+while :; do
+
+    echo
+    echo '1. Verify installation payload'
+    echo '2. Install Debian to eMMC (ERASES TARGET)'
+    echo '3. Power off'
+    echo
+    printf 'Select: '
+
+    read -r choice </dev/console || continue
+
+    case "$choice" in
+
+        1)
+            /usr/local/sbin/a312-install verify
+            ;;
+
+        2)
+            /usr/local/sbin/a312-install install
+
+            rc=$?
+
+            echo "INSTALLER_EXIT=$rc"
+
+            if [ "$rc" = 0 ]; then
+                echo 'Installation complete.'
+                echo 'Power off and remove the SD card.'
+            fi
+            ;;
+
+        3)
+            sync
+            systemctl --force --force poweroff
+            ;;
+
+        *)
+            echo Invalid_selection
+            ;;
+
+    esac
+
+done
