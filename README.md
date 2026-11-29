@@ -95,3 +95,8 @@ are welcome.
 
 This is an independent community project and is not
 an official FPT product.
+
+## Full Linux kernel source
+
+- [Browse full A312 production kernel source](https://github.com/baamboohulk/debian-fpt-a312/tree/kernel-a312-prod1)
+- [Download full kernel source ZIP](https://github.com/baamboohulk/debian-fpt-a312/archive/refs/heads/kernel-a312-prod1.zip)
