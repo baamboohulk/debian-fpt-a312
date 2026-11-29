@@ -1,0 +1,15 @@
+[Unit]
+Description=A312 CPU cap and uncalibrated SoC monitor
+ConditionKernelVersion=6.12.114-fpt-a312-prod1
+After=local-fs.target
+
+[Service]
+Type=notify
+NotifyAccess=all
+ExecStart=/usr/local/lib/a312-prod1/monitor
+TimeoutStartSec=30
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

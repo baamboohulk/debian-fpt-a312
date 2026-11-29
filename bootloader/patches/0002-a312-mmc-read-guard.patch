@@ -1,0 +1,88 @@
+--- a/HiSTBLinuxV100R005C00SPC041B020/source/boot/fastboot/drivers/mmc/himciv200.c
++++ b/HiSTBLinuxV100R005C00SPC041B020/source/boot/fastboot/drivers/mmc/himciv200.c
+@@ -648,6 +648,77 @@
+ 	return -1;
+ }
+ 
++
++static __attribute__((noinline))
++void a312_mmc_guard(struct mmc_cmd *cmd, struct mmc_data *data)
++{
++    unsigned int arg = cmd->cmdarg;
++    unsigned int index = (arg >> 16) & 0xff;
++    unsigned int value = (arg >> 8) & 0xff;
++
++    if (data && data->flags != MMC_DATA_READ)
++        goto denied;
++
++    switch (cmd->cmdidx) {
++
++    case 0:
++        if (arg != 0)
++            goto denied;
++        return;
++
++    case 1:
++    case 2:
++    case 3:
++    case 7:
++    case 8:
++    case 9:
++    case 12:
++    case 13:
++    case 16:
++    case 17:
++    case 18:
++    case 41:
++    case 55:
++        return;
++
++    case 23:
++        if (arg & 0xffff0000U)
++            goto denied;
++        return;
++
++    case 6:
++        if (data ||
++            (arg & 0xff0000ffU) != 0x03000000U)
++            goto denied;
++
++        /* Volatile communication settings only. */
++
++        if (index == 183 &&
++            (value == 0 || value == 1 ||
++             value == 2 || value == 5 ||
++             value == 6))
++            return;
++
++        if (index == 185 && value <= 1)
++            return;
++
++        if (index == 175 && value == 1)
++            return;
++
++        goto denied;
++
++    default:
++        goto denied;
++    }
++
++denied:
++    printf("A312_MMC_GUARD_DENIED: CMD%u ARG=%08x\n",
++           cmd->cmdidx, arg);
++
++    for (;;)
++        __asm__ __volatile__("nop");
++}
++
+ static int hi_mci_request(struct mmc *mmc, struct mmc_cmd *cmd,
+ 			  struct mmc_data *data)
+ {
+@@ -661,6 +732,7 @@
+ 	HIMCI_ASSERT(host);
+ 	HIMCI_ASSERT(cmd);
+ 
++	a312_mmc_guard(cmd, data);
+ 	host->cmd = cmd;
+ 
+ 	himci_writel(ALL_INT_CLR, host->base + MCI_RINTSTS);

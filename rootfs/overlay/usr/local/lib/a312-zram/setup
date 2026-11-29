@@ -1,0 +1,220 @@
+#!/bin/bash
+set -Eeuo pipefail
+export LC_ALL=C
+umask 077
+
+Z=/sys/class/block/zram0
+DEV=/dev/zram0
+OWN=/run/a312-zram-owned
+
+active() {
+
+    awk '
+        $1=="/dev/zram0" {ok=1}
+        END {exit !ok}
+    ' /proc/swaps
+
+}
+
+guard() {
+
+    local a b
+
+    test -b "$DEV" && test ! -L "$DEV" ||
+        return 1
+
+    test "$(realpath "$Z")" = \
+        /sys/devices/virtual/block/zram0 ||
+        return 1
+
+    read -r a b < <(stat -c '%t %T' "$DEV") ||
+        return 1
+
+    test "$((16#$a)):$((16#$b))" = \
+        "$(cat "$Z/dev")" ||
+        return 1
+
+    test -z "$(ls -A "$Z/holders")" ||
+        return 1
+
+    if findmnt -rn -S "$DEV"; then
+        return 1
+    fi
+
+    if [ -r "$Z/backing_dev" ]; then
+
+        test "$(cat "$Z/backing_dev")" = none ||
+            return 1
+
+    fi
+
+}
+
+stop_own() {
+
+    [ -f "$OWN" ] || return 0
+
+    guard || return 1
+
+    if active; then
+
+        swapoff "$DEV" || return 1
+
+    fi
+
+    if active; then
+
+        return 1
+
+    fi
+
+    printf '1\n' > "$Z/reset" || return 1
+
+    test "$(cat "$Z/disksize")" = 0 ||
+        return 1
+
+    rm -f "$OWN" || return 1
+
+}
+
+case "${1:-}" in
+
+    stop)
+        stop_own
+        exit
+        ;;
+
+    start)
+        ;;
+
+    *)
+        exit 2
+        ;;
+
+esac
+
+guard
+
+test ! -e "$OWN"
+test ! -L "$OWN"
+
+test "$(cat "$Z/initstate")" = 0
+test "$(cat "$Z/disksize")" = 0
+
+if active; then
+    exit 1
+fi
+
+test "$(awk 'NR>1 {n++} END {print n+0}' /proc/swaps)" = 0
+
+algos=$(tr -d '[]' < "$Z/comp_algorithm")
+
+algo=''
+
+for a in lz4 lzo-rle lzo; do
+
+    if [[ " $algos " == *" $a "* ]]; then
+
+        algo=$a
+
+        break
+
+    fi
+
+done
+
+test -n "$algo"
+
+(set -o noclobber; echo a312-zram > "$OWN")
+
+p=''
+ready=0
+
+finish() {
+
+    rc=$?
+
+    trap - EXIT
+
+    if [ -n "$p" ]; then
+
+        rm -f "$p" || rc=1
+
+    fi
+
+    if [ "$ready" != 1 ]; then
+
+        stop_own || rc=1
+
+    fi
+
+    exit "$rc"
+
+}
+
+trap finish EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+
+printf '%s\n' "$algo" > "$Z/comp_algorithm"
+
+printf '268435456\n' > "$Z/disksize"
+
+test "$(blockdev --getsize64 "$DEV")" = 268435456
+
+p=$(mktemp /run/a312-zram-probe.XXXXXXXX)
+
+awk 'BEGIN {
+    for(i=0;i<16384;i++)
+        printf "%064d", i%256
+}' > "$p"
+
+test "$(stat -c %s "$p")" = 1048576
+
+dd if="$p" of="$DEV" \
+    bs=4096 count=256 \
+    iflag=fullblock oflag=direct \
+    status=none
+
+dd if="$DEV" \
+    bs=4096 count=256 \
+    iflag=direct,fullblock status=none |
+    cmp - "$p"
+
+read -r orig compressed mem rest < "$Z/mm_stat"
+
+echo "ZRAM_PROBE_ORIGINAL=$orig COMPRESSED=$compressed MEMORY=$mem"
+
+(( orig == 1048576 && compressed > 0 && compressed < orig ))
+
+awk '
+    $1==0 && $2==0 && $3==0 {ok=1}
+    END {exit !ok}
+' "$Z/io_stat"
+
+echo ZRAM_COMPRESSION_READBACK=PASS
+
+printf '1\n' > "$Z/reset"
+
+printf '%s\n' "$algo" > "$Z/comp_algorithm"
+
+printf '268435456\n' > "$Z/disksize"
+
+guard
+
+mkswap "$DEV"
+
+swapon -p 100 "$DEV"
+
+awk '
+    $1=="/dev/zram0" &&
+    $3>=256000 &&
+    $3<=262144 &&
+    $5==100 {ok=1}
+    END {exit !ok}
+' /proc/swaps
+
+echo "ZRAM_ALGORITHM=$algo"
+echo ZRAM_SWAP_ACTIVE=PASS
+
+ready=1

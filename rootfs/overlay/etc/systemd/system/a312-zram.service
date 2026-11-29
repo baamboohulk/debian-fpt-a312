@@ -1,0 +1,14 @@
+[Unit]
+Description=A312 compressed RAM swap (256 MiB)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/a312-zram/setup start
+ExecStop=/usr/local/lib/a312-zram/setup stop
+TimeoutStartSec=60
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target

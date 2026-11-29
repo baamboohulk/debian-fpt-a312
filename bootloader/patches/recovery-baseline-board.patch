@@ -1,0 +1,347 @@
+--- a/HiSTBLinuxV100R005C00SPC041B020/source/boot/fastboot/arch/arm/lib/board.c
++++ b/HiSTBLinuxV100R005C00SPC041B020/source/boot/fastboot/arch/arm/lib/board.c
+@@ -269,6 +269,336 @@
+ #define step(x)
+ #endif
+ 
++
++
++#include <part.h>
++#include <mmc.h>
++
++extern int mmc_send_ext_csd(struct mmc *, char *);
++
++static int a312_ext_csd_check(struct mmc *m)
++{
++    unsigned char ext[512] __attribute__((aligned(512)));
++    unsigned int i;
++
++    static const unsigned char expected[][2] = {
++        {162, 0x01}, {166, 0x05},
++        {167, 0x1f}, {173, 0x00},
++        {174, 0x00}, {177, 0x01},
++        {179, 0x38}, {192, 0x06},
++        {196, 0x17}, {226, 0x10}
++    };
++
++    memset(ext, 0, sizeof(ext));
++
++    if (mmc_send_ext_csd(m, (char *)ext))
++        return -1;
++
++    for (i = 0; i < sizeof(expected)/sizeof(expected[0]); i++) {
++        if (ext[expected[i][0]] != expected[i][1]) {
++            printf("A312_EXT_CSD_MISMATCH=%u actual=%02x expected=%02x\n",
++                   expected[i][0],
++                   ext[expected[i][0]],
++                   expected[i][1]);
++            return -1;
++        }
++    }
++
++    puts("A312_EXT_CSD=PASS\n");
++    return 0;
++}
++
++static __attribute__((noinline))
++int a312_mmc_probe(void)
++{
++    struct mmc *m;
++    unsigned char *buf = (unsigned char *)0x11000000UL;
++    unsigned long total = 0;
++    unsigned long got, step;
++    unsigned long crc;
++    int rc;
++
++    puts("A312_MMC_PROBE_START\n");
++
++    rc = mmc_initialize(NULL);
++    printf("A312_MMC_REGISTER_RC=%d\n", rc);
++
++    if (rc)
++        return -1;
++
++    m = find_mmc_device(0);
++
++    if (!m)
++        return -2;
++
++    rc = mmc_init(m);
++    printf("A312_MMC_INIT_RC=%d\n", rc);
++
++    if (rc)
++        return -3;
++
++    printf("A312_MMC_MID=%02x\n", m->cid[0] >> 24);
++    printf("A312_MMC_CLOCK=%u\n", m->clock);
++    printf("A312_MMC_BUS_WIDTH=%u\n", m->bus_width);
++    printf("A312_MMC_BLOCK_SIZE=%u\n", m->read_bl_len);
++    printf("A312_MMC_SECTORS=%lu\n",
++           (unsigned long)m->block_dev.lba);
++
++    if (IS_SD(m) ||
++        !m->high_capacity ||
++        (m->cid[0] >> 24) != 0x11 ||
++        m->read_bl_len != 512 ||
++        m->block_dev.lba != 7733248UL)
++        return -4;
++
++    if (a312_ext_csd_check(m))
++        return -5;
++
++    memset(buf, 0xa5, 0x543c00);
++
++    while (total < 10782UL) {
++
++        step = 10782UL - total;
++
++        if (step > 1024)
++            step = 1024;
++
++        got = m->block_dev.block_read(
++            0,
++            937984UL + total,
++            step,
++            buf + total * 512UL
++        );
++
++        if (got != step) {
++            printf("A312_MMC_READ_ERROR=%lu\n", got);
++            return -6;
++        }
++
++        total += got;
++    }
++
++    printf("A312_MMC_BLOCKS_READ=%lu\n", total);
++
++    crc = crc32(0, buf, 0x543c00);
++
++    printf("A312_MMC_KERNEL_CRC32=%08lx\n", crc);
++
++    if (crc != 0x8c946543UL)
++        return -7;
++
++    if (a312_ext_csd_check(m))
++        return -8;
++
++    puts("A312_MMC_PROBE_OK\n");
++    return 0;
++}
++
++
++#include <image.h>
++
++#ifdef CONFIG_SYS_HUSH_PARSER
++#include <hush.h>
++#endif
++
++#if defined(CONFIG_SUPPORT_CA) || \
++    defined(CONFIG_SUPPORT_CA_RELEASE) || \
++    defined(CONFIG_BOOTROM_CA_SUPPORT) || \
++    defined(CONFIG_RSAKEY_TAG)
++#error "A312: secure boot configuration requires separate vendor path review"
++#endif
++
++#if defined(CONFIG_ENV_BACKUP)
++#error "A312: automatic environment repair requires separate review"
++#endif
++
++/* This diagnostic uses a fresh RAM-only environment. */
++#if defined(ENV_IS_EMBEDDED)
++#error "A312: embedded environment requires separate review"
++#endif
++
++extern env_t *env_ptr;
++
++static __attribute__((noinline))
++int a312_ram_env_init(void)
++{
++    env_ptr = (env_t *)malloc(CONFIG_ENV_SIZE);
++
++    if (!env_ptr)
++        return -1;
++
++    set_default_env();
++
++    gd->env_addr = (ulong)env_ptr->data;
++
++    env_crc_update();
++
++    if (!gd->env_valid || !getenv("baudrate"))
++        return -2;
++
++    puts("A312_RAM_ENV=PASS\n");
++
++    return 0;
++}
++
++static __attribute__((noinline))
++int a312_linux_boot(void)
++{
++    image_header_t *hdr =
++        (image_header_t *)0x11000000UL;
++
++    int rc;
++
++    puts("A312_LINUX_BOOT_PREPARE\n");
++
++    if (crc32(0, (unsigned char *)hdr, 0x543c00)
++            != 0x8c946543UL) {
++        puts("A312_LINUX_BUFFER_CRC_FAIL\n");
++        return -1;
++    }
++
++    if (!image_check_magic(hdr) ||
++        !image_check_hcrc(hdr) ||
++        image_get_size(hdr) != 5520077UL ||
++        image_get_load(hdr) != 0x02000000UL ||
++        image_get_ep(hdr) != 0x02000000UL ||
++        image_get_os(hdr) != IH_OS_LINUX ||
++        image_get_arch(hdr) != IH_ARCH_ARM ||
++        image_get_type(hdr) != IH_TYPE_KERNEL ||
++        image_get_comp(hdr) != IH_COMP_NONE ||
++        !image_check_dcrc(hdr)) {
++
++        puts("A312_LINUX_IMAGE_FAIL\n");
++        return -2;
++    }
++
++    puts("A312_LINUX_IMAGE=PASS\n");
++
++    puts("A312_ENV_INIT_START\n");
++
++    if (a312_ram_env_init()) {
++        puts("A312_RAM_ENV=FAIL\n");
++        return -8;
++    }
++
++    if (setenv("verify", "yes"))
++        return -3;
++
++    if (!getenv("verify") ||
++        strcmp(getenv("verify"), "yes"))
++        return -4;
++
++    if (setenv("bootargs",
++        "console=ttyAMA0,115200 "
++        "earlycon=pl011,mmio32,0xf8b00000 "
++        "root=/dev/mmcblk0p15 "
++        "rootfstype=ext4 rootwait ro net.ifnames=0 "
++        "blkdevparts=mmcblk0:"
++        "1M(fastboot),4M(pqparam),16M(recovery),"
++        "1M(deviceinfo),4M(baseparam),8M(logo),"
++        "16M(fastplay),8M(misc),40M(factory),"
++        "12M(kernel),8M(iptvdata),340M(backup),"
++        "340M(cache),520M(system),-(userdata)"))
++        return -5;
++
++    bootargs_prepare();
++
++    puts("A312_ENV_INIT=PASS\n");
++
++#ifdef CONFIG_SERIAL_MULTI
++    serial_initialize();
++#endif
++
++    stdio_init();
++    jumptable_init();
++    console_init_r();
++
++#ifdef CONFIG_MISC_INIT_R
++    misc_init_r();
++#endif
++
++#ifdef CONFIG_EMMC_PARAM_TAG
++    {
++        extern u32 emmc_offline;
++        emmc_offline = 0;
++    }
++#endif
++
++    puts("A312_CONSOLE_INIT=PASS\n");
++
++    if (crc32(0, (unsigned char *)hdr, 0x543c00)
++            != 0x8c946543UL) {
++        puts("A312_LINUX_BUFFER_CHANGED\n");
++        return -6;
++    }
++
++    puts("A312_BOOTM_START\n");
++
++#ifdef CONFIG_SYS_HUSH_PARSER
++    u_boot_hush_start();
++
++    rc = parse_string_outer(
++        "bootm 0x11000000",
++        FLAG_PARSE_SEMICOLON | FLAG_EXIT_FROM_LOOP
++    );
++#else
++    rc = run_command("bootm 0x11000000", 0);
++#endif
++
++    printf("A312_BOOTM_RETURNED=%d\n", rc);
++
++    return -7;
++}
++
++__attribute__((noinline, noreturn))
++void a312_c_probe_stop(void)
++{
++    volatile unsigned char *p;
++    unsigned int i;
++    int ok = 1;
++    ulong ram = gd->bd->bi_dram[0].size;
++
++    printf("A312_C_RAM_BYTES=%lu\n", ram);
++
++    p = (volatile unsigned char *)malloc(4096);
++
++    if (!p) {
++        ok = 0;
++    } else {
++        for (i = 0; i < 4096; ++i)
++            p[i] = (unsigned char)(i ^ 0x5a);
++
++        for (i = 0; i < 4096; ++i)
++            if (p[i] != (unsigned char)(i ^ 0x5a))
++                ok = 0;
++
++        free((void *)p);
++    }
++
++    puts(ok ?
++         "A312_HEAP=PASS\n" :
++         "A312_HEAP=FAIL\n");
++
++    puts(ok && ram == 0x40000000UL ?
++         "A312_C_INIT_OK\n" :
++         "A312_C_INIT_FAIL\n");
++
++
++    if (ok && ram == 0x40000000UL) {
++        if (a312_mmc_probe()) {
++            puts("A312_MMC_PROBE_FAIL\n");
++        } else {
++            printf("A312_LINUX_BOOT_RC=%d\n",
++                   a312_linux_boot());
++        }
++    } else {
++        puts("A312_MMC_PROBE_SKIPPED\n");
++    }
++
++    __asm__ __volatile__("1: b 1b");
++    __builtin_unreachable();
++}
++
+ void start_armboot (void)
+ {
+ 	init_fnc_t **init_fnc_ptr;
+@@ -311,6 +641,7 @@
+ 	mem_malloc_init (_armboot_start - CONFIG_BOOTHEAD_GAP
+ 		- CONFIG_SYS_MALLOC_LEN,
+ 		CONFIG_SYS_MALLOC_LEN);
++	a312_c_probe_stop();
+ 
+ #ifndef CONFIG_SYS_NO_FLASH
+ 	/* configure available FLASH banks */

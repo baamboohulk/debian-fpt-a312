@@ -98,5 +98,20 @@ an official FPT product.
 
 ## Full Linux kernel source
 
-- [Browse full A312 production kernel source](https://github.com/baamboohulk/debian-fpt-a312/tree/kernel-a312-prod1)
-- [Download full kernel source ZIP](https://github.com/baamboohulk/debian-fpt-a312/archive/refs/heads/kernel-a312-prod1.zip)
+- [Browse full A312 production kernel source](https://github.com/baamboohulk/debian-fpt-a312/tree/main/kernel/linux)
+- [Download full project source ZIP](https://github.com/baamboohulk/debian-fpt-a312/archive/refs/heads/main.zip)
+
+
+## Development and installation
+
+All source code and development changes are maintained on `main`.
+
+- [Full Linux kernel](kernel/linux/)
+- [Bootloader patches](bootloader/)
+- [Debian hardware services](rootfs/)
+- [Build instructions](docs/BUILD.md)
+- [SD-card installer status](docs/INSTALL-SD.md)
+- [Release downloads](https://github.com/baamboohulk/debian-fpt-a312/releases)
+
+The existing RC1 archive is an eMMC payload. A directly bootable
+SD-card installer has not yet been validated.

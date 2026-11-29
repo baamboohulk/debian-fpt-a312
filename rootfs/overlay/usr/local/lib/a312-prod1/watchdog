@@ -1,0 +1,181 @@
+#!/bin/bash
+
+set -Eeuo pipefail
+export LC_ALL=C
+umask 022
+
+C=/run/systemd/system.conf.d/90-a312-watchdog-prod1.conf
+W=/sys/class/watchdog/watchdog0
+
+M=(
+    org.freedesktop.systemd1
+    /org/freedesktop/systemd1
+    org.freedesktop.systemd1.Manager
+    RuntimeWatchdogUSec
+)
+
+prop() {
+
+    busctl --system --timeout=10s \
+        get-property "${M[@]}"
+
+}
+
+set_wd() {
+
+    busctl --system --timeout=10s \
+        set-property "${M[@]}" t "$1"
+
+}
+
+config() {
+
+    printf '[Manager]\nRuntimeWatchdogSec=60s\nWatchdogDevice=/dev/watchdog0\n'
+
+}
+
+disarmed() {
+
+    [ "$(prop)" = 't 0' ] &&
+    [ "$(cat "$W/state")" = inactive ]
+
+}
+
+stop_own() {
+
+    if [ ! -e "$C" ] && [ ! -L "$C" ]; then
+
+        disarmed
+
+        return
+
+    fi
+
+    test -f "$C" && test ! -L "$C" ||
+        return 1
+
+    cmp -s "$C" <(config) ||
+        return 1
+
+    set_wd 0 ||
+        return 1
+
+    disarmed ||
+        return 1
+
+    rm -f "$C" ||
+        return 1
+
+    echo WATCHDOG_DISARM=PASS
+
+}
+
+test "$(hostname)" = a312
+
+test "$(uname -r)" = 6.12.114-fpt-a312-prod1
+
+test "$(findmnt -n -o FSTYPE /run)" = tmpfs
+
+case "${1:-}" in
+
+    stop)
+        stop_own
+        exit
+        ;;
+
+    start)
+        ;;
+
+    *)
+        exit 2
+        ;;
+
+esac
+
+test "$(cat "$W/identity")" = sp805-wdt
+
+test "$(cat "$W/nowayout")" = 0
+
+disarmed
+
+test ! -e "$C"
+test ! -L "$C"
+
+for u in \
+    a312-hardware-prod1.service \
+    a312-zram.service
+do
+
+    systemctl is-active --quiet "$u"
+
+done
+
+cfg=$(systemd-analyze cat-config systemd/system.conf)
+
+if grep -Eq \
+    '^[[:space:]]*(RuntimeWatchdogSec|WatchdogDevice)[[:space:]]*=' \
+    <<< "$cfg"
+then
+
+    exit 1
+
+fi
+
+if grep -Eq \
+    '(^| )systemd\.watchdog[-_]([^ ]*)' \
+    /proc/cmdline
+then
+
+    exit 1
+
+fi
+
+mkdir -p "${C%/*}"
+
+test ! -L "${C%/*}"
+
+tmp=$(mktemp "${C%/*}/.a312-watchdog.XXXXXXXX")
+
+owned=0
+
+finish() {
+
+    rc=$?
+
+    trap - EXIT
+
+    rm -f "$tmp" || rc=1
+
+    if [ "$rc" != 0 ] && [ "$owned" = 1 ]; then
+
+        stop_own ||
+            echo WATCHDOG_ROLLBACK_REVIEW_REQUIRED=YES
+
+    fi
+
+    exit "$rc"
+
+}
+
+trap finish EXIT
+trap 'exit 143' TERM
+
+config > "$tmp"
+
+chmod 0644 "$tmp"
+
+ln "$tmp" "$C"
+
+owned=1
+
+set_wd 60000000
+
+sleep 2
+
+test "$(prop)" = 't 60000000'
+
+test "$(cat "$W/state")" = active
+
+test "$(cat "$W/timeout")" = 60
+
+echo WATCHDOG_RUNTIME_ARMED=PASS
