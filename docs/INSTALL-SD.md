@@ -56,8 +56,8 @@ The SD installer image remains a release candidate.
 A fresh-device bootstrap and the complete destructive
 SD-to-eMMC installation path have not been validated.
 
-The existing RC1 release remains available until the
-replacement installation workflow is ready.
+RC4 is the current downloadable SD installer image.
+The legacy RC1 release is retired.
 
 Never use TV98 bootloader or kernel images on the A312.
 

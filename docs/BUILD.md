@@ -55,5 +55,5 @@ remain under development.
 
 See INSTALL-SD.md and the existing rescue scripts.
 
-The current RC1 archive is an eMMC installation payload,
-not a directly bootable SD-card image.
+RC4 provides the SD installer image.
+Direct BootROM SD boot remains unvalidated.

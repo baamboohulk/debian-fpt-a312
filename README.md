@@ -1,6 +1,6 @@
 # Debian for FPT Play Box A312
 
-![Version](https://img.shields.io/badge/version-v1.0.0--rc1-blue)
+![Version](https://img.shields.io/badge/version-v1.0.0--rc4-blue)
 ![Debian](https://img.shields.io/badge/Debian-12-A80030)
 ![Architecture](https://img.shields.io/badge/architecture-ARMv7-green)
 ![Kernel](https://img.shields.io/badge/kernel-6.12.114-orange)
@@ -60,7 +60,12 @@ Debian Linux mini server.
 
 ## Downloads
 
-See the Releases section.
+- [Download SD installer image](https://github.com/baamboohulk/debian-fpt-a312/releases/download/v1.0.0-rc4/debian-fpt-a312-v1.0.0-rc4-sd.img.xz)
+- [SHA256 checksums](https://github.com/baamboohulk/debian-fpt-a312/releases/download/v1.0.0-rc4/SHA256SUMS)
+- [Release page](https://github.com/baamboohulk/debian-fpt-a312/releases/tag/v1.0.0-rc4)
+- [Installation guide](docs/INSTALL-SD.md)
+- [TFTP boot guide](docs/INSTALL-TFTP.md)
+- [First login setup](docs/FIRST-LOGIN.md)
 
 This is an experimental release candidate.
 The scripts are not a validated one-click factory installer.
@@ -113,7 +118,7 @@ All source code and development changes are maintained on `main`.
 - [SD-card installer status](docs/INSTALL-SD.md)
 - [Release downloads](https://github.com/baamboohulk/debian-fpt-a312/releases)
 
-The existing RC1 archive is an eMMC payload. A directly bootable
+RC4 is the current SD installer release candidate. A directly bootable
 SD-card installer has not yet been validated.
 
 
@@ -132,9 +137,7 @@ No SSH public key is required.
 See [SD installation](docs/INSTALL-SD.md) and
 [TFTP installation](docs/INSTALL-TFTP.md).
 
-The older RC1 archive has a separate key-based
-provisioning workflow; it does not define the login
-requirements of the current SD installer.
+
 
 
 ## First login setup
