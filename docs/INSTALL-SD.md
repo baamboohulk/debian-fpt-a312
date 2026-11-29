@@ -58,3 +58,14 @@ The existing RC1 release remains available until the
 replacement installation workflow is ready.
 
 Never use TV98 bootloader or kernel images on the A312.
+
+## Starting the rescue kernel through TFTP
+
+See [TFTP preparation and RAM loading](INSTALL-TFTP.md).
+
+The original FPT Fastboot supported TFTP RAM loading during
+earlier hardware tests. No new bootstrap binary is required
+for the proposed TFTP workflow.
+
+The exact rescue1 TFTP installation path still requires
+end-to-end validation on a suitable target.
