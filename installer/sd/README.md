@@ -25,6 +25,14 @@ to avoid whitespace-related comparison failures.
 The production installer does not include the temporary
 candidate auto-restoration helper used during testing.
 
+Authentication:
+- User-selected root password during installation.
+- SSH password authentication enabled on installed Debian.
+- Empty passwords prohibited.
+- SSH public keys are optional, not required.
+- No shared or preset root password in the public image.
+- Unique SSH host keys generated on first boot.
+
 Hardware validation:
 - Assisted rescue boot: PASS.
 - Offline payload verification: PASS.

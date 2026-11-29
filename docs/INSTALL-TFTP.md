@@ -114,24 +114,38 @@ kernel readbacks have passed.
 
 ## First login and SSH
 
-The installed root password is intended for the local
-UART console.
+During installation, create and confirm your own root
+password of at least 12 characters.
 
-SSH remains public-key-only by default.
+The installer enables root password authentication on the
+installed Debian system after setting that password.
 
-Log in locally and create /root/.ssh with mode 0700.
-Add your own SSH public key to:
+No SSH public key is required.
 
-    /root/.ssh/authorized_keys
+Find the device IP address from your router or local console:
 
-Set authorized_keys permissions to 0600.
+    ip -4 addr show eth0
 
-Never copy a private SSH key onto the A312.
+Connect from a computer:
 
-The device generates its own SSH host keys.
+    ssh root@DEVICE_IP
 
-Verify the host-key fingerprint when connecting for
-the first time.
+Enter the root password created during installation.
+
+To change the password later, run:
+
+    passwd
+
+SSH public-key authentication remains optional for advanced users.
+
+The device generates its own SSH host keys automatically.
+Verify the host-key fingerprint on the first connection.
+
+Empty passwords are not permitted. The distributed image
+does not contain a shared root password.
+
+Use a strong unique password and do not expose root SSH
+directly to the public Internet.
 
 ## Limitations
 

@@ -93,19 +93,33 @@ printf 'This erases the target Linux/Android data. Type INSTALL-A312-DEBIAN: '
 read -r answer </dev/console
 test "$answer" = INSTALL-A312-DEBIAN
 
-printf 'Create local root password (12+ characters): '
-read -rs pw </dev/console
-echo
+# Never trace passwords.
+set +x
 
-test "${#pw}" -ge 12
+while :; do
+    printf 'Create root password for console and SSH (12+ characters): '
+    IFS= read -rs pw </dev/console
+    echo
 
-printf 'Repeat password: '
-read -rs again </dev/console
-echo
+    if [ "${#pw}" -lt 12 ]; then
+        echo 'Password must contain at least 12 characters.'
+        unset pw
+        continue
+    fi
 
-test "$pw" = "$again"
+    printf 'Confirm root password: '
+    IFS= read -rs again </dev/console
+    echo
 
-unset again
+    if [ "$pw" != "$again" ]; then
+        echo 'Passwords do not match. Try again.'
+        unset pw again
+        continue
+    fi
+
+    unset again
+    break
+done
 
 
 echo WRITING_ROOTFS
@@ -136,6 +150,45 @@ printf 'root:%s\n' "$pw" |
 unset pw
 
 rm -f "$M/etc/shadow-"
+
+# BEGIN A312_TARGET_SSH_PASSWORD
+
+# The root password must have been provisioned successfully.
+# Never print password hashes.
+awk -F: '
+    $1 == "root" {
+        n++
+        if ($2 ~ /^\$6\$/ && length($2) > 20)
+            ok++
+    }
+    END {exit !(n == 1 && ok == 1)}
+' "$M/etc/shadow"
+
+test -f "$M/etc/ssh/sshd_config"
+test ! -L "$M/etc/ssh/sshd_config"
+
+cat > "$M/etc/ssh/sshd_config" <<'SSHD'
+Port 22
+PermitRootLogin yes
+PubkeyAuthentication yes
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+UsePAM yes
+Subsystem sftp /usr/lib/openssh/sftp-server
+SSHD
+
+chmod 0644 "$M/etc/ssh/sshd_config"
+
+grep -Fxq 'PermitRootLogin yes' "$M/etc/ssh/sshd_config"
+grep -Fxq 'PasswordAuthentication yes' "$M/etc/ssh/sshd_config"
+grep -Fxq 'PermitEmptyPasswords no' "$M/etc/ssh/sshd_config"
+
+echo TARGET_ROOT_PASSWORD=PASS
+echo TARGET_SSH_PASSWORD_CONFIG=PASS
+echo SSH_PUBLIC_KEY_REQUIRED=NO
+
+# END A312_TARGET_SSH_PASSWORD
 
 mkdir -p "$M/etc/systemd/network"
 

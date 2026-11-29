@@ -115,3 +115,23 @@ All source code and development changes are maintained on `main`.
 
 The existing RC1 archive is an eMMC payload. A directly bootable
 SD-card installer has not yet been validated.
+
+
+## SD installer login
+
+The SD installer allows users to create their own root
+password during installation.
+
+Connect to installed Debian using:
+
+    ssh root@DEVICE_IP
+
+Use the password created during installation.
+No SSH public key is required.
+
+See [SD installation](docs/INSTALL-SD.md) and
+[TFTP installation](docs/INSTALL-TFTP.md).
+
+The older RC1 archive has a separate key-based
+provisioning workflow; it does not define the login
+requirements of the current SD installer.

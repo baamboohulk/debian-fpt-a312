@@ -42,7 +42,9 @@ The installer checks the board, storage geometry, mount
 state, swap state and payload integrity before installation.
 
 Installation mode requires explicit user confirmation and
-a local root password.
+a user-selected root password of at least 12 characters.
+The password works for both the local console and SSH.
+SSH public keys are optional and are not required.
 
 Installation is destructive to the target system.
 Do not execute installation mode from installed Debian.
