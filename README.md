@@ -1,0 +1,112 @@
+# Debian for FPT Play Box A312
+
+![Version](https://img.shields.io/badge/version-v1.0.0--rc1-blue)
+![Debian](https://img.shields.io/badge/Debian-12-A80030)
+![Architecture](https://img.shields.io/badge/architecture-ARMv7-green)
+![Kernel](https://img.shields.io/badge/kernel-6.12.114-orange)
+
+Convert an old FPT Play Box A312 into a lightweight
+Debian Linux mini server.
+
+## Hardware
+
+| Component | Specification |
+|---|---|
+| Device | FPT Play Box A312 |
+| Board | A311-M4 |
+| SoC | HiSilicon Hi3798MV100 |
+| CPU | Quad-core ARM Cortex-A7 |
+| RAM | 1 GB |
+| Storage | 4 GB eMMC |
+| OS | Debian 12 ARMHF |
+| Kernel | Linux 6.12.114-fpt-a312-prod1 |
+| Ethernet | 100 Mbps |
+| Wi-Fi | Realtek RTL8188EU |
+
+## Features verified on real hardware
+
+- Standalone Linux boot from internal eMMC
+- No Android dependency
+- Cold boot and warm reboot
+- BootROM UART recovery
+- Four CPU cores
+- High-resolution timers
+- CPU frequency control
+- Strict kernel and module RWX
+- Ethernet networking
+- SoC temperature monitoring
+- ZRAM 256 MiB with LZ4 compression
+- Hardware watchdog with automatic recovery
+- Automatic hardware service startup
+
+## Resource usage
+
+- Idle RAM usage: approximately 60 MiB
+- Debian root filesystem usage: approximately 341 MiB
+- Default CPU frequency: 600 MHz
+- Watchdog timeout: 60 seconds
+
+## Current limitations
+
+- Wi-Fi WPA2 authentication passed.
+- Wi-Fi DHCP and data transfer remain unverified.
+- External USB storage remains unverified.
+- Temperature sensor is not calibrated.
+- Hardware RTC support is not established.
+- 24-hour endurance testing was skipped.
+- Automatic rollback after a valid kernel hangs is unavailable.
+- Fresh-device installation and RAM rescue bootstrap
+  are not yet validated as a complete installation kit.
+
+## Downloads
+
+See the Releases section.
+
+This is an experimental release candidate.
+The scripts are not a validated one-click factory installer.
+
+Installation can erase existing data and may require
+UART recovery. Do not use on unrelated hardware.
+
+Binary distribution remains subject to third-party
+license and corresponding-source requirements.
+
+## Source provenance
+
+Linux:
+https://github.com/duskbreakmist/hi3798-linux
+
+Base commit:
+6bf33e9dead46a7a2dd0dac34e1c0c3b50c46ce7
+
+HiSilicon SDK:
+https://github.com/glinuz/hi3798mv100
+
+Base commit:
+12aa0504880d518a9fa15800d4f7a305a1f94dc6
+
+The kernel directory contains the current production
+kernel patch, configuration and temperature module source.
+
+## Tiếng Việt
+
+Dự án chuyển đổi FPT Play Box A312 thành mini server
+Debian Linux, tận dụng thiết bị TV Box cũ.
+
+Hệ thống đã khởi động độc lập từ eMMC và vượt qua
+các phép thử cold boot, warm reboot, Watchdog reset
+và phục hồi tự động trên phần cứng thật.
+
+Đây là bản thử nghiệm dành cho cộng đồng.
+Quy trình cài mới trên máy còn Android chưa được
+nghiệm thu đầy đủ.
+
+Không tương thích với TV98 H313/H616.
+
+## Contributions
+
+Issues, hardware reports, patches and improvements
+are welcome.
+
+This is an independent community project and is not
+an official FPT product.

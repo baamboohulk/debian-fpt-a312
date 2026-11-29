@@ -1,0 +1,11 @@
+*.bin
+*.img
+*.img.gz
+*.ko
+*.tar.gz
+*.pem
+*.key
+*.log
+.env
+authorized_keys
+ssh_host_*
