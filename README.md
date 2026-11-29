@@ -88,21 +88,6 @@ Base commit:
 The kernel directory contains the current production
 kernel patch, configuration and temperature module source.
 
-## Tiếng Việt
-
-Dự án chuyển đổi FPT Play Box A312 thành mini server
-Debian Linux, tận dụng thiết bị TV Box cũ.
-
-Hệ thống đã khởi động độc lập từ eMMC và vượt qua
-các phép thử cold boot, warm reboot, Watchdog reset
-và phục hồi tự động trên phần cứng thật.
-
-Đây là bản thử nghiệm dành cho cộng đồng.
-Quy trình cài mới trên máy còn Android chưa được
-nghiệm thu đầy đủ.
-
-Không tương thích với TV98 H313/H616.
-
 ## Contributions
 
 Issues, hardware reports, patches and improvements
