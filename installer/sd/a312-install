@@ -67,6 +67,13 @@ printf '%s\n' \
     sha256sum -c -
 
 
+printf '%s\n' \
+    '4b7c839b527ad8de25fdea25173de344589be5f3f2cb8131b35ee2ded1b19f10  /a312/setup/a312-config' \
+    '54b94aec02610d95e285733581067c4c6eb418fc3d8d5ed453f6915375831286  /a312/setup/90-a312-first-login.sh' |
+    sha256sum -c -
+
+echo FIRST_LOGIN_PAYLOAD_INTEGRITY=PASS
+
 echo OFFLINE_PAYLOAD_INTEGRITY=PASS
 echo RESCUE_STORAGE_GUARD=PASS
 
@@ -189,6 +196,32 @@ echo TARGET_SSH_PASSWORD_CONFIG=PASS
 echo SSH_PUBLIC_KEY_REQUIRED=NO
 
 # END A312_TARGET_SSH_PASSWORD
+
+# Install the first-login setup only on target Debian.
+
+install -d -m 0755 \
+    "$M/usr/local/sbin" \
+    "$M/etc/profile.d" \
+    "$M/var/lib/a312"
+
+install -m 0755 \
+    /a312/setup/a312-config \
+    "$M/usr/local/sbin/a312-config"
+
+install -m 0644 \
+    /a312/setup/90-a312-first-login.sh \
+    "$M/etc/profile.d/90-a312-first-login.sh"
+
+rm -f "$M/var/lib/a312/first-login.done"
+
+cmp /a312/setup/a312-config \
+    "$M/usr/local/sbin/a312-config"
+
+cmp /a312/setup/90-a312-first-login.sh \
+    "$M/etc/profile.d/90-a312-first-login.sh"
+
+echo TARGET_FIRST_LOGIN_SETUP=PASS
+
 
 mkdir -p "$M/etc/systemd/network"
 

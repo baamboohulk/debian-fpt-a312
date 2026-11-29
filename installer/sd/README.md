@@ -42,3 +42,12 @@ Hardware validation:
 - Full installation using this SD installer: not validated.
 
 Do not remove the storage geometry or integrity guards.
+
+
+## First login configuration
+
+- a312-config: interactive Debian configuration.
+- 90-a312-first-login.sh: interactive root login hook.
+
+The installer verifies these files before installation
+and installs them into the target Debian filesystem.

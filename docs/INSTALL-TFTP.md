@@ -154,3 +154,8 @@ directly to the public Internet.
   remains unvalidated on a fresh target.
 - Only the tested 4 GB storage layout is supported.
 - The TFTP preparation tool is pinned to the rescue1 binary.
+
+
+## First login configuration menu
+
+See [First login setup](FIRST-LOGIN.md).

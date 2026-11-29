@@ -71,3 +71,10 @@ for the proposed TFTP workflow.
 
 The exact rescue1 TFTP installation path still requires
 end-to-end validation on a suitable target.
+
+
+## First login
+
+See [First login setup](FIRST-LOGIN.md).
+
+The installed system includes the a312-config utility.

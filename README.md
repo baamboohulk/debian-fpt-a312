@@ -135,3 +135,22 @@ See [SD installation](docs/INSTALL-SD.md) and
 The older RC1 archive has a separate key-based
 provisioning workflow; it does not define the login
 requirements of the current SD installer.
+
+
+## First login setup
+
+The SD installer lets users create their own root password
+and log in using SSH password authentication.
+
+The first interactive login opens a configuration menu.
+
+Run `a312-config` to reopen the menu at any time.
+
+- [First login configuration](docs/FIRST-LOGIN.md)
+- [SD installation](docs/INSTALL-SD.md)
+- [TFTP installation](docs/INSTALL-TFTP.md)
+- [Download releases](https://github.com/baamboohulk/debian-fpt-a312/releases)
+
+The SD installer is a release candidate. Direct BootROM
+SD boot and the full fresh-device installation path
+have not yet been validated.

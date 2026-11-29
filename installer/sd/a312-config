@@ -1,0 +1,233 @@
+#!/bin/bash
+
+set -Eeuo pipefail
+
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+# Never run interactive setup for SCP, SFTP or remote commands.
+[[ -t 0 && -t 1 ]] || exit 0
+
+if [[ "$EUID" != 0 ]]; then
+    echo 'Run sudo a312-config or log in as root.'
+    exit 1
+fi
+
+MODE=${1:-manual}
+STATE=/var/lib/a312
+DONE="$STATE/first-login.done"
+
+case "$MODE" in
+    manual|--first-login) ;;
+    *) exit 2 ;;
+esac
+
+install -d -m 0755 "$STATE"
+
+exec 9>/run/a312-config.lock
+
+if ! flock -n 9; then
+    echo 'Another A312 setup session is active.'
+    exit 0
+fi
+
+if [[ "$MODE" == --first-login && -e "$DONE" ]]; then
+    exit 0
+fi
+
+ask() {
+    printf '%s' "$1"
+    IFS= read -r reply
+}
+
+change_hostname() {
+    echo "Current hostname: $(hostname)"
+
+    ask 'New hostname (Enter to keep): ' || return 1
+    [[ -n "$reply" ]] || return 0
+
+    local name="$reply" tmp
+
+    if [[ ! "$name" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]]; then
+        echo 'Invalid hostname.'
+        return 1
+    fi
+
+    hostnamectl set-hostname "$name" || return 1
+
+    tmp=$(mktemp /etc/.a312-hosts.XXXXXXXX) || return 1
+
+    awk -v host="$name" '
+        $1 == "127.0.1.1" {next}
+        {print}
+        END {print "127.0.1.1 " host}
+    ' /etc/hosts > "$tmp" || {
+        rm -f "$tmp"
+        return 1
+    }
+
+    chmod 0644 "$tmp" || return 1
+    mv -f "$tmp" /etc/hosts || return 1
+
+    echo "Hostname: $name"
+}
+
+change_timezone() {
+    timedatectl show -p Timezone --value || true
+
+    echo 'Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Etc/UTC'
+
+    ask 'Timezone (Enter to keep): ' || return 1
+    [[ -n "$reply" ]] || return 0
+
+    if [[ ! "$reply" =~ ^[A-Za-z][A-Za-z0-9_+/-]*$ ||
+          "$reply" == *..* ||
+          ! -f "/usr/share/zoneinfo/$reply" ]]; then
+        echo 'Invalid timezone.'
+        return 1
+    fi
+
+    timedatectl set-timezone "$reply" || return 1
+
+    echo "Timezone: $reply"
+}
+
+change_locale() {
+    echo 'Available locales:'
+    locale -a
+
+    echo
+    echo 'Use C.UTF-8 for multilingual UTF-8 text.'
+    echo 'Type install to install additional locales using Internet access.'
+
+    ask 'Locale (Enter to keep): ' || return 1
+    [[ -n "$reply" ]] || return 0
+
+    if [[ "$reply" == install ]]; then
+        apt-get update || return 1
+        apt-get install -y locales || return 1
+        dpkg-reconfigure locales
+        return $?
+    fi
+
+    if [[ "$reply" != C.UTF-8 ]] &&
+       ! locale -a | grep -Fxq "$reply"; then
+        echo 'Locale is not installed.'
+        return 1
+    fi
+
+    if command -v update-locale >/dev/null; then
+        update-locale --reset "LANG=$reply" || return 1
+    else
+        printf 'LANG=%s\n' "$reply" > /etc/default/locale || return 1
+    fi
+
+    echo 'Locale updated. Log in again to apply.'
+}
+
+create_user() {
+    ask 'New username (Enter to skip): ' || return 1
+    [[ -n "$reply" ]] || return 0
+
+    local name="$reply"
+
+    if [[ ! "$name" =~ ^[a-z][a-z0-9_-]{0,31}$ ||
+          "$name" == root ]]; then
+        echo 'Invalid username.'
+        return 1
+    fi
+
+    if getent passwd "$name" >/dev/null; then
+        echo 'Username already exists.'
+        return 1
+    fi
+
+    command -v sudo >/dev/null || {
+        echo 'sudo is unavailable.'
+        return 1
+    }
+
+    getent group sudo >/dev/null || return 1
+
+    adduser --disabled-password --gecos '' "$name" || return 1
+
+    if ! passwd "$name"; then
+        echo 'Password setup incomplete.'
+        echo "Complete it using: passwd $name"
+        echo "Then run: usermod -aG sudo $name"
+        return 1
+    fi
+
+    usermod -aG sudo "$name" || return 1
+
+    echo "User $name created with sudo privileges."
+}
+
+network_settings() {
+    ip -br address
+    ip route
+
+    echo
+    echo 'Default network mode: Ethernet DHCP.'
+    echo 'Config: /etc/systemd/network/10-a312-eth.network'
+    echo 'Static IP settings can be edited from the local console.'
+
+    if [[ -n "${SSH_CONNECTION:-}" ]]; then
+        echo 'Network changes are disabled in this SSH menu.'
+        echo 'Use the local console to avoid losing your connection.'
+        return 0
+    fi
+
+    case "$(tty)" in
+        /dev/ttyAMA0|/dev/console|/dev/tty[0-9]*) ;;
+        *) return 0 ;;
+    esac
+
+    ask 'Edit Ethernet configuration? [y/N]: ' || return 1
+
+    if [[ "$reply" =~ ^[Yy]$ ]]; then
+        nano /etc/systemd/network/10-a312-eth.network || return 1
+        echo 'Changes will apply on the next reboot.'
+    fi
+}
+
+echo
+echo '========================================'
+echo ' Welcome to Debian - FPT A312'
+echo ' Debian 12 Bookworm / ARMHF'
+echo '========================================'
+uname -r
+
+if [[ "$MODE" == --first-login ]]; then
+    echo 'First login setup'
+    echo 'All configuration options are optional.'
+fi
+
+while :; do
+    echo
+    echo '1. Change hostname'
+    echo '2. Configure timezone'
+    echo '3. Configure language / locale'
+    echo '4. Create a sudo user'
+    echo '5. Change root password'
+    echo '6. Network settings'
+    echo '0. Finish setup'
+    echo
+
+    ask 'Select: ' || exit 1
+
+    case "$reply" in
+        1) change_hostname || echo 'Hostname not changed.' ;;
+        2) change_timezone || echo 'Timezone setup incomplete.' ;;
+        3) change_locale || echo 'Locale setup incomplete.' ;;
+        4) create_user || echo 'User setup incomplete.' ;;
+        5) passwd root || echo 'Password unchanged.' ;;
+        6) network_settings || echo 'Network setup incomplete.' ;;
+        0)
+            touch "$DONE"
+            echo FIRST_LOGIN_SETUP=COMPLETE
+            echo 'Run a312-config at any time to change settings.'
+            exit 0
+            ;;
+        *) echo 'Invalid selection.' ;;
+    esac
+done
