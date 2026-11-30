@@ -61,7 +61,7 @@ sha256sum -c SHA256SUMS
 printf '%s\n' \
     'e91b4c0172822f61d3e664dd7a24b315076e47eaa8624c5fe72fd0845bedbe6b  bootloader-padded.bin' \
     '8701e8a77b3596b7012f056d7b4f1824e38e6ac6800796a059e2305b1c783458  kernel-baseline.bin' \
-    '9c0f9fe5472785df3ae82b9bb7a6ab54f25a059cd6ad50e6cfbb027dd9880d27  kernel-candidate.bin' |
+    '25570c90021cf117f96dcef8a6fe3508a3dbf5864a3127015bf5736ff9914750  kernel-candidate.bin' |
     sha256sum -c -
 
 test "$(gzip -dc rootfs.img.gz | wc -c)" = 2577399808
@@ -113,7 +113,7 @@ test "$(dd if=/dev/mmcblk0p13 bs=512 count=10782 |
     sha256sum | cut -d' ' -f1)" = \
     "$(sha256sum kernel-baseline.bin | cut -d' ' -f1)"
 
-test "$(dd if=/dev/mmcblk0p13 bs=512 skip=32768 count=10828 |
+test "$(dd if=/dev/mmcblk0p13 bs=512 skip=32768 count=10953 |
     sha256sum | cut -d' ' -f1)" = \
     "$(sha256sum kernel-candidate.bin | cut -d' ' -f1)"
 

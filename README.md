@@ -1,5 +1,23 @@
 # Debian for FPT Play Box A312
 
+## RC5: Linux 6.12.114-fpt-a312-prod2
+
+Built-in MV100 USB3 host and xHCI, SD1 plus USB3 DTB.
+Native eMMC warm/cold boot and 5000 Mbps SuperSpeed enumeration passed.
+A 64 MiB SuperSpeed read passed SHA256 verification on prod2.
+USB2 compatibility and 128 MiB write/remount integrity passed in the
+volatile driver trial. SuperSpeed write throughput is not validated.
+The link rate is not storage throughput.
+
+RC5 installs prod2 and retains the validated RC4 rescue1 binary and bootloader.
+Use the RC4 tag for matching rescue1 source and config. Fresh-device
+installation, first login, native BootROM SD boot and clean-source
+reproduction of the full release are not yet validated. Pre-release only.
+The build script takes FIRMWARE_DIR as its second argument and overrides
+CONFIG_EXTRA_FIRMWARE_DIR. The supplied prod2.dtb is the tested DTB; it
+can be derived by preprocessing usb3.dtso with kernel headers, compiling
+with dtc -@ and applying it to sd1.dtb using fdtoverlay.
+
 ![Version](https://img.shields.io/badge/version-v1.0.0--rc4-blue)
 ![Debian](https://img.shields.io/badge/Debian-12-A80030)
 ![Architecture](https://img.shields.io/badge/architecture-ARMv7-green)

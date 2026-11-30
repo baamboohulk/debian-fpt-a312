@@ -1,0 +1,16 @@
+[Unit]
+Description=A312 prod2 hardware watchdog
+ConditionKernelVersion=6.12.114-fpt-a312-prod2
+Wants=dbus.service a312-hardware-prod2.service a312-zram.service
+After=dbus.service a312-hardware-prod2.service a312-zram.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/a312-prod2/watchdog start
+ExecStop=/usr/local/lib/a312-prod2/watchdog stop
+TimeoutStartSec=40
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

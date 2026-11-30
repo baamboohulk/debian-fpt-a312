@@ -1,0 +1,47 @@
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/clock/hi3798mv100-crg.h>
+
+/ {
+    fragment@0 {
+        target-path = "/soc";
+
+        __overlay__ {
+            #address-cells = <1>;
+            #size-cells = <1>;
+
+            usb3@f98a0000 {
+                compatible = "ifk,a312-mv100-usb3-host";
+                reg = <0xf98a0000 0x10000>;
+                #address-cells = <1>;
+                #size-cells = <1>;
+                ranges;
+
+                clocks = <2 HI3798MV100_USB3_PHY_REF_CLK>,
+                         <2 HISTB_USB3_BUS_CLK>,
+                         <2 HI3798MV100_USB3_REF_CLK>,
+                         <2 HISTB_USB3_SUSPEND_CLK>,
+                         <2 HISTB_USB3_UTMI_CLK>,
+                         <2 HI3798MV100_USB3_GS_CLK>,
+                         <2 HI3798MV100_USB3_GM_CLK>,
+                         <2 HI3798MV100_USB3_PCS_PCLK_CLK>,
+                         <2 HI3798MV100_USB3_PCS_RX_CLK>,
+                         <2 HI3798MV100_USB3_PCS_REF_CLK>;
+
+                resets = <2 0xb0 12>,
+                         <2 0x194 4>,
+                         <2 0x194 5>;
+
+                reset-names = "ctrl", "por", "port";
+
+                usb@f98a0000 {
+                    compatible = "generic-xhci";
+                    reg = <0xf98a0000 0x10000>;
+                    interrupts = <0 69 4>;
+                    status = "okay";
+                };
+            };
+        };
+    };
+};

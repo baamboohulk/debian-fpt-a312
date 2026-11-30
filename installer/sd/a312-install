@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 MODE=${1:-verify}
-MANIFEST=f397015b3a34a0cbdabd31c5fea0d00ffbd10dd9e1aad3fe12d7eb134f54911d
+MANIFEST=d8b14846f7347b4f98068c625a997fd590554f79b42867257f01baaa8b02e9dc
 case "$MODE" in verify|install) ;; *) exit 2 ;; esac
 
 test "$(id -u)" = 0
@@ -63,7 +63,7 @@ sha256sum -c SHA256SUMS
 printf '%s\n' \
     'e91b4c0172822f61d3e664dd7a24b315076e47eaa8624c5fe72fd0845bedbe6b  bootloader-padded.bin' \
     '8701e8a77b3596b7012f056d7b4f1824e38e6ac6800796a059e2305b1c783458  kernel-baseline.bin' \
-    '8622495e45a715f6d6884b0e98c120457d44902eb8436d4669f3e71d8f24d5cd  kernel-candidate.bin' |
+    '25570c90021cf117f96dcef8a6fe3508a3dbf5864a3127015bf5736ff9914750  kernel-candidate.bin' |
     sha256sum -c -
 
 
@@ -269,7 +269,7 @@ test "$(dd if=/dev/mmcblk0p13 bs=512 count=10782 |
     sha256sum | cut -d' ' -f1)" = \
     "$(sha256sum kernel-baseline.bin | cut -d' ' -f1)"
 
-test "$(dd if=/dev/mmcblk0p13 bs=512 skip=32768 count=10829 |
+test "$(dd if=/dev/mmcblk0p13 bs=512 skip=32768 count=10953 |
     sha256sum | cut -d' ' -f1)" = \
     "$(sha256sum kernel-candidate.bin | cut -d' ' -f1)"
 

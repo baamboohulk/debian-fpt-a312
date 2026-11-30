@@ -35,7 +35,7 @@ M=(
 
 REL=$("${M[@]}" -s kernelrelease)
 
-test "$REL" = 6.12.114-fpt-a312-prod1
+test "$REL" = 6.12.114-fpt-a312-prod2
 
 mkdir "$B/hwmon"
 
@@ -45,9 +45,9 @@ cp "$S/a312-build/a312_tsensor_probe.c" \
 
 "${M[@]}" M="$B/hwmon" modules
 
-case "${A312_DTB:-prod1}" in
-    prod1|sd1)
-        DTB="$R/kernel/boards/a312/${A312_DTB:-prod1}.dtb"
+case "${A312_DTB:-prod2}" in
+    prod2)
+        DTB="$R/kernel/boards/a312/${A312_DTB:-prod2}.dtb"
         ;;
     *)
         echo INVALID_A312_DTB

@@ -1,0 +1,292 @@
+/dts-v1/;
+
+/ {
+	#address-cells = <0x01>;
+	#size-cells = <0x01>;
+	compatible = "hisilicon,hi3798mv100";
+	interrupt-parent = <0x01>;
+	model = "FPT Play Box A312 (A311-M4) MMC WiFi test";
+
+	aliases {
+		ethernet0 = "/soc/ethernet@f9840000";
+		mmc0 = "/soc/mmc@f9830000";
+		mmc1 = "/soc/mmc@f9820000";
+		serial0 = "/soc/serial@f8b00000";
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	clock-xtal {
+		#clock-cells = <0x00>;
+		clock-frequency = <0x16e3600>;
+		compatible = "fixed-clock";
+		phandle = <0x03>;
+	};
+
+	cpus {
+		#address-cells = <0x01>;
+		#size-cells = <0x00>;
+
+		cpu@0 {
+			compatible = "arm,cortex-a7";
+			device_type = "cpu";
+			enable-method = "hisilicon,hi3798mv100-smp";
+			reg = <0x00>;
+		};
+
+		cpu@1 {
+			compatible = "arm,cortex-a7";
+			device_type = "cpu";
+			enable-method = "hisilicon,hi3798mv100-smp";
+			reg = <0x01>;
+		};
+
+		cpu@2 {
+			compatible = "arm,cortex-a7";
+			device_type = "cpu";
+			enable-method = "hisilicon,hi3798mv100-smp";
+			reg = <0x02>;
+		};
+
+		cpu@3 {
+			compatible = "arm,cortex-a7";
+			device_type = "cpu";
+			enable-method = "hisilicon,hi3798mv100-smp";
+			reg = <0x03>;
+		};
+	};
+
+	interrupt-controller@f8a01000 {
+		#address-cells = <0x00>;
+		#interrupt-cells = <0x03>;
+		compatible = "arm,cortex-a7-gic";
+		interrupt-controller;
+		phandle = <0x01>;
+		reg = <0xf8a01000 0x1000 0xf8a02000 0x100>;
+	};
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x00 0x40000000>;
+	};
+
+	soc {
+		#address-cells = <0x01>;
+		#size-cells = <0x01>;
+		compatible = "simple-bus";
+		ranges;
+
+		clock-controller@f8000000 {
+			#clock-cells = <0x01>;
+			#reset-cells = <0x02>;
+			compatible = "hisilicon,hi3798mv100-sysctrl", "syscon";
+			phandle = <0x04>;
+			reg = <0xf8000000 0x1000>;
+		};
+
+		clock-controller@f8a22000 {
+			#clock-cells = <0x01>;
+			#reset-cells = <0x02>;
+			compatible = "hisilicon,hi3798mv100-crg", "syscon";
+			phandle = <0x02>;
+			reg = <0xf8a22000 0x2000>;
+		};
+
+		ethernet@f9840000 {
+			clocks = <0x02 0x1d>;
+			compatible = "hisilicon,hisi-femac-v2";
+			hisilicon,phy-reset-delays-us = <0x2710 0x2710 0x4e20>;
+			interrupts = <0x00 0x47 0x04>;
+			phy-handle = <0x08>;
+			phy-mode = "mii";
+			reg = <0xf9840000 0x1000 0xf9841300 0x200>;
+			reset-names = "mac", "phy";
+			resets = <0x02 0xcc 0x04 0x02 0x120 0x04>;
+			status = "okay";
+		};
+
+		gpu@f9200000 {
+			clock-names = "bus", "core";
+			clocks = <0x02 0x3e 0x02 0x3f>;
+			compatible = "hisilicon,hi3798mv100-mali", "arm,mali-450";
+			interrupt-names = "gp", "gpmmu", "pp0", "ppmmu0", "pp1", "ppmmu1", "pmu", "pp";
+			interrupts = <0x00 0x5e 0x04 0x00 0x5e 0x04 0x00 0x5e 0x04 0x00 0x5e 0x04 0x00 0x5e 0x04 0x00 0x5e 0x04 0x00 0x5e 0x04 0x00 0x5e 0x04>;
+			reg = <0xf9200000 0x30000>;
+			resets = <0x02 0xd4 0x04>;
+			status = "disabled";
+		};
+
+		mdio@f9841100 {
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			clocks = <0x02 0x3d>;
+			compatible = "hisilicon,hisi-femac-mdio";
+			reg = <0xf9841100 0x10>;
+			status = "okay";
+
+			ethernet-phy@1 {
+				phandle = <0x08>;
+				reg = <0x01>;
+			};
+		};
+
+		mmc@f9820000 {
+			broken-cd;
+			bus-width = <0x01>;
+			clock-names = "ciu", "biu";
+			clocks = <0x02 0x16 0x02 0x15>;
+			compatible = "snps,dw-mshc";
+			disable-wp;
+			interrupts = <0x00 0x22 0x04>;
+			max-frequency = <0xb71b00>;
+			no-1-8-v;
+			no-mmc;
+			no-sdio;
+			reg = <0xf9820000 0x1000>;
+			reset-names = "reset";
+			resets = <0x02 0x9c 0x04>;
+			status = "okay";
+		};
+
+		mmc@f9830000 {
+			bus-width = <0x08>;
+			cap-mmc-highspeed;
+			clock-names = "ciu", "biu", "ciu-sample", "ciu-drive";
+			clocks = <0x02 0x12 0x02 0x11 0x02 0x14 0x02 0x13>;
+			compatible = "hisilicon,hi3798cv200-dw-mshc";
+			fifo-depth = <0x100>;
+			interrupts = <0x00 0x23 0x04>;
+			max-frequency = <0x17d7840>;
+			non-removable;
+			reg = <0xf9830000 0x10000>;
+			reset-names = "reset";
+			resets = <0x02 0xa0 0x04>;
+			status = "okay";
+		};
+
+		peripheral-controller@f8a20000 {
+			#address-cells = <0x01>;
+			#size-cells = <0x01>;
+			compatible = "syscon", "simple-mfd";
+			ranges = <0x00 0xf8a20000 0x1000>;
+			reg = <0xf8a20000 0x1000>;
+
+			usb-phy@124 {
+				#address-cells = <0x01>;
+				#size-cells = <0x00>;
+				clocks = <0x02 0x28>;
+				compatible = "hisilicon,hi3798mv100-usb2-phy";
+				reg = <0x124 0x04>;
+				resets = <0x02 0xbc 0x08>;
+				status = "okay";
+
+				phy@0 {
+					#phy-cells = <0x00>;
+					phandle = <0x05>;
+					reg = <0x00>;
+					resets = <0x02 0xbc 0x09>;
+				};
+
+				phy@1 {
+					#phy-cells = <0x00>;
+					phandle = <0x06>;
+					reg = <0x01>;
+					resets = <0x02 0xbc 0x0b>;
+				};
+			};
+
+			usb-phy@158 {
+				#address-cells = <0x01>;
+				#size-cells = <0x00>;
+				clocks = <0x02 0x3b>;
+				compatible = "hisilicon,hi3798mv100-usb2-phy";
+				reg = <0x158 0x04>;
+				resets = <0x02 0x190 0x08>;
+				status = "okay";
+
+				phy@0 {
+					#phy-cells = <0x00>;
+					phandle = <0x07>;
+					reg = <0x00>;
+					resets = <0x02 0x190 0x09>;
+				};
+			};
+		};
+
+		serial@f8b00000 {
+			clock-names = "uartclk", "apb_pclk";
+			clocks = <0x04 0x05 0x04 0x05>;
+			compatible = "arm,pl011", "arm,primecell";
+			interrupts = <0x00 0x31 0x04>;
+			reg = <0xf8b00000 0x1000>;
+			status = "okay";
+		};
+
+		timer@f8a29000 {
+			clocks = <0x03>;
+			compatible = "hisilicon,hi3798mv100-a312-timer";
+			interrupts = <0x00 0x1a 0x04 0x00 0x3b 0x04 0x00 0x1b 0x04 0x00 0x3c 0x04>;
+			reg = <0xf8a29000 0x20 0xf8a2a000 0x20 0xf8a2a020 0x20 0xf8a2b000 0x20 0xf8a2b020 0x20>;
+		};
+
+		timer@f8a2a000 {
+			arm,sp804-has-irq = <0x01>;
+			clock-names = "apb_pclk";
+			clocks = <0x03>;
+			compatible = "arm,sp804", "arm,primecell";
+			interrupts = <0x00 0x1a 0x04>;
+			reg = <0xf8a2a000 0x1000>;
+			status = "disabled";
+		};
+
+		usb3@f98a0000 {
+			#address-cells = <0x01>;
+			#size-cells = <0x01>;
+			clocks = <0x02 0x5d 0x02 0x2b 0x02 0x5e 0x02 0x2e 0x02 0x2c 0x02 0x5f 0x02 0x60 0x02 0x61 0x02 0x62 0x02 0x63>;
+			compatible = "ifk,a312-mv100-usb3-host";
+			ranges;
+			reg = <0xf98a0000 0x10000>;
+			reset-names = "ctrl", "por", "port";
+			resets = <0x02 0xb0 0x0c 0x02 0x194 0x04 0x02 0x194 0x05>;
+
+			usb@f98a0000 {
+				compatible = "generic-xhci";
+				interrupts = <0x00 0x45 0x04>;
+				reg = <0xf98a0000 0x10000>;
+				status = "okay";
+			};
+		};
+
+		usb@f9890000 {
+			clocks = <0x02 0x22 0x02 0x23 0x02 0x24 0x02 0x33>;
+			compatible = "generic-ehci";
+			interrupts = <0x00 0x42 0x04>;
+			phy-names = "usb0", "usb1";
+			phys = <0x05 0x06>;
+			reg = <0xf9890000 0x10000>;
+			resets = <0x02 0xb8 0x0c 0x02 0xb8 0x10 0x02 0xb8 0x0d 0x02 0xb8 0x0e>;
+			status = "okay";
+		};
+
+		usb@f9930000 {
+			clocks = <0x02 0x34 0x02 0x35 0x02 0x36>;
+			compatible = "generic-ehci";
+			interrupts = <0x00 0x3e 0x04>;
+			phy-names = "usb";
+			phys = <0x07>;
+			reg = <0xf9930000 0x10000>;
+			resets = <0x02 0x198 0x0c 0x02 0x198 0x10 0x02 0x198 0x0e>;
+			status = "okay";
+		};
+
+		watchdog@f8a2c000 {
+			arm,primecell-periphid = <0x141805>;
+			clock-names = "wdogclk", "apb_pclk";
+			clocks = <0x03 0x03>;
+			compatible = "arm,sp805", "arm,primecell";
+			reg = <0xf8a2c000 0x1000>;
+		};
+	};
+};
