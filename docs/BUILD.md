@@ -75,3 +75,10 @@ See INSTALL-SD.md and the existing rescue scripts.
 
 RC4 provides the SD installer image.
 Direct BootROM SD boot remains unvalidated.
+
+## Wi-Fi configuration
+
+Install the updated installer/sd/a312-config with mode 0755.
+Use mode 0644 for networkd configuration files containing no credentials.
+Never embed private Wi-Fi profiles in public images.
+See [Wi-Fi setup and validation](WIFI.md).

@@ -175,3 +175,8 @@ Run `a312-config` to reopen the menu at any time.
 The SD installer is a release candidate. Direct BootROM
 SD boot and the full fresh-device installation path
 have not yet been validated.
+
+## Wi-Fi
+
+WPA2 authentication, DHCPv4 and gateway data transmission have passed hardware QA.
+See [Wi-Fi setup and validation](docs/WIFI.md).

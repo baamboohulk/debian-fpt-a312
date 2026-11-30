@@ -12,6 +12,127 @@ if [[ "$EUID" != 0 ]]; then
     exit 1
 fi
 
+wifi_dhcp() (
+    umask 077
+
+    dir=/etc/systemd/network
+    file=$dir/20-a312-wlan0.network
+
+    die() { echo "Wi-Fi: $*" >&2; exit 1; }
+
+    [[ $(uname -m) == armv7l && -r /proc/device-tree/model ]] ||
+        die 'Unsupported device.'
+
+    [[ $(tr -d '\000' </proc/device-tree/model) == 'FPT Play Box A312'* ]] ||
+        die 'Unsupported board.'
+
+    [[ -d /sys/class/net/wlan0 ]] ||
+        die 'wlan0 is not available.'
+
+    systemctl is-active --quiet systemd-networkd.service ||
+        die 'systemd-networkd is not active.'
+
+    for u in NetworkManager.service connman.service iwd.service; do
+        if systemctl is-active --quiet "$u"; then
+            die 'Another network manager is active.'
+        fi
+    done
+
+    [[ -d $dir && ! -L $dir && $(stat -c %u "$dir") == 0 ]] ||
+        die 'Unsafe network configuration directory.'
+
+    user=$(systemctl show -p User --value systemd-networkd.service) ||
+        die 'Cannot identify the networkd user.'
+
+    user=${user:-root}
+
+    runuser -u "$user" -- test -r "$dir" &&
+    runuser -u "$user" -- test -x "$dir" ||
+        die 'networkd cannot access the directory.'
+
+    exec 8>/run/a312-wifi-dhcp.lock ||
+        die 'Cannot open the setup lock.'
+
+    flock -n 8 ||
+        die 'Another Wi-Fi setup is active.'
+
+    tmp=$(mktemp "$dir/.a312-wifi.XXXXXXXX") ||
+        die 'Cannot create a temporary file.'
+
+    trap 'rm -f -- "$tmp"' EXIT
+
+    cat > "$tmp" <<'NETWORK' || die 'Cannot write the configuration.'
+[Match]
+Name=wlan0
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+DHCP=ipv4
+IPv6AcceptRA=no
+LinkLocalAddressing=no
+
+[DHCPv4]
+UseHostname=no
+RouteMetric=25000
+NETWORK
+
+    chown root:root "$tmp" && chmod 0644 "$tmp" ||
+        die 'Cannot set file permissions.'
+
+    runuser -u "$user" -- test -r "$tmp" ||
+        die 'networkd cannot read the file.'
+
+    if [[ -e $file || -L $file ]]; then
+
+        [[ -f $file && ! -L $file &&
+           $(stat -c '%u:%g:%h' "$file") == 0:0:1 ]] ||
+            die 'Unsafe existing file; left unchanged.'
+
+        cmp -s "$tmp" "$file" ||
+            die 'Custom configuration; left unchanged.'
+
+        mode=$(stat -c %a "$file") ||
+            die 'Cannot read file permissions.'
+
+        chmod 0644 "$file" ||
+            die 'Cannot correct file permissions.'
+
+        if ! runuser -u "$user" -- test -r "$file"; then
+
+            chmod "$mode" "$file" ||
+                die 'Permission rollback failed.'
+
+            die 'networkd still cannot read the file.'
+
+        fi
+
+    else
+
+        ln -T -- "$tmp" "$file" ||
+            die 'Cannot install the configuration.'
+
+        if ! runuser -u "$user" -- test -r "$file"; then
+
+            rm -f -- "$file"
+
+            die 'networkd cannot read the configuration.'
+
+        fi
+
+    fi
+
+    echo WIFI_DHCP_CONFIG=PASS
+
+    echo 'DHCP configuration prepared. Wi-Fi was not enabled and networking was not reloaded.'
+)
+
+if [[ ${1:-} == --wifi-dhcp ]]; then
+    wifi_dhcp
+    exit $?
+fi
+
 MODE=${1:-manual}
 STATE=/var/lib/a312
 DONE="$STATE/first-login.done"
@@ -210,6 +331,7 @@ while :; do
     echo '4. Create a sudo user'
     echo '5. Change root password'
     echo '6. Network settings'
+    echo '7. Prepare Wi-Fi DHCP configuration'
     echo '0. Finish setup'
     echo
 
@@ -222,6 +344,7 @@ while :; do
         4) create_user || echo 'User setup incomplete.' ;;
         5) passwd root || echo 'Password unchanged.' ;;
         6) network_settings || echo 'Network setup incomplete.' ;;
+        7) wifi_dhcp || echo 'Wi-Fi setup incomplete.' ;;
         0)
             touch "$DONE"
             echo FIRST_LOGIN_SETUP=COMPLETE
