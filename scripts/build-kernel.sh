@@ -45,9 +45,9 @@ cp "$S/a312-build/a312_tsensor_probe.c" \
 
 "${M[@]}" M="$B/hwmon" modules
 
-case "${A312_DTB:-prod2}" in
-    prod2)
-        DTB="$R/kernel/boards/a312/${A312_DTB:-prod2}.dtb"
+case "${A312_DTB:-prod2-hs25}" in
+    prod2|prod2-hs25)
+        DTB="$R/kernel/boards/a312/${A312_DTB:-prod2-hs25}.dtb"
         ;;
     *)
         echo INVALID_A312_DTB

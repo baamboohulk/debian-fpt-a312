@@ -1,5 +1,12 @@
 # Debian for FPT Play Box A312
 
+## Current main branch: microSD HS25
+
+The default build now selects `prod2-hs25.dtb`, with 4-bit SD High Speed,
+a 25 MHz clock limit and 3.3 V signaling. See [microSD validation](docs/MICROSD.md).
+The existing RC5 installer image, rescue DTB and checksums are unchanged.
+This is a source update, not a new installer release.
+
 ## RC5: Linux 6.12.114-fpt-a312-prod2
 
 Built-in MV100 USB3 host and xHCI, SD1 plus USB3 DTB.
